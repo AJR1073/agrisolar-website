@@ -330,6 +330,7 @@ exports.sendEmailOnNewContactSubmission = onValueCreated(
             from: `AgriSolar LLC <${SMTP_SENDER}>`,
             to: NOTIFICATION_EMAIL,
             replyTo: submission.email,
+            headers: { 'X-AgriSolar-Message-Type': 'website-inquiry' },
             subject: `New quote request: ${submission.service}`,
             text,
             attachments: emailAttachments

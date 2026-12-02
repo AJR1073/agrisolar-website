@@ -35,6 +35,9 @@ node --check functions/mail-runtime.js
 node --check functions/ai-outreach.js
 node --check functions/business-api.js
 
+echo "==> Checking mail routing without sending email"
+npm run test:mail
+
 echo "==> Deploying AgriSolar Cloud Functions"
 firebase deploy \
   --only "functions:${FUNCTIONS//,/\,functions:}" \
