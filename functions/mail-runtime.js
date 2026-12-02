@@ -115,8 +115,20 @@ function escapeHtml(value) {
         .replaceAll("'", '&#039;');
 }
 
+function attachmentSummary(rawText) {
+    // The trigger appends this section after the customer-controlled notes.
+    // Keep its file list and delivery warning when formatting the lead summary.
+    const source = String(rawText || '');
+    const marker = '\n\nAttachments:\n';
+    const start = source.lastIndexOf(marker);
+    if (start === -1) return 'None';
+    const end = source.indexOf('\n\nAdmin dashboard:', start + marker.length);
+    return clean(source.slice(start + marker.length, end === -1 ? undefined : end)) || 'None';
+}
+
 function buildLeadMessage(rawText) {
     const lead = parseLead(rawText);
+    const attachments = attachmentSummary(rawText);
     const needsQualification = lead.missing.length > 0;
     const qualification = needsQualification
         ? `NEEDS QUALIFICATION — missing: ${lead.missing.join(', ')}`
@@ -149,6 +161,9 @@ function buildLeadMessage(rawText) {
         'CUSTOMER NOTES',
         lead.notes || 'None provided',
         '',
+        'ATTACHMENTS',
+        attachments,
+        '',
         needsQualification ? `Missing information: ${lead.missing.join(', ')}` : 'No major qualification fields are missing.',
         '',
         'Open in AgriSolar Admin:',
@@ -168,6 +183,8 @@ function buildLeadMessage(rawText) {
             <table style="border-collapse:collapse;margin-bottom:18px">${row('Location', lead.siteLocation)}${row('Acreage', lead.acreage)}${row('Facility', lead.facilityType)}${row('Service', lead.service)}${row('Frequency', lead.serviceFrequency)}${row('Vegetation condition', lead.vegetationCondition)}${row('Desired start / schedule', lead.schedule)}</table>
             <h3 style="margin:0 0 6px;color:#174b34">Customer notes</h3>
             <div style="padding:12px;border-left:4px solid #7bab8c;background:#f6faf7;white-space:pre-wrap">${escapeHtml(lead.notes || 'None provided')}</div>
+            <h3 style="margin:18px 0 6px;color:#174b34">Attachments</h3>
+            <div style="white-space:pre-wrap">${escapeHtml(attachments)}</div>
             ${needsQualification ? `<p style="margin-top:16px"><strong>Missing information:</strong> ${escapeHtml(lead.missing.join(', '))}</p>` : ''}
             <p style="margin-top:20px"><a href="https://agrisolar-website.web.app/admin/" style="color:#087f3f;font-weight:700">Open in AgriSolar Admin →</a></p>
         </div>`;
@@ -200,7 +217,9 @@ nodemailer.createTransport = (options = {}) => {
             from: `AgriSolar LLC <${SMTP_SENDER}>`
         };
 
-        if (String(outgoing.subject || '').startsWith('New quote request:')) {
+        // Subjects are editable by admins and must never determine recipients.
+        // Only the contact trigger sets this internal notification marker.
+        if (outgoing.headers?.['X-AgriSolar-Message-Type'] === 'website-inquiry') {
             outgoing.to = WEBSITE_INQUIRY_RECIPIENTS;
             const formatted = buildLeadMessage(outgoing.text);
             outgoing.subject = formatted.subject;
