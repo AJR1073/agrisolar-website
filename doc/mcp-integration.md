@@ -33,6 +33,25 @@ source evidence, and create `pending_review` records; neither sends email.
 
 ## Shared Review Queue
 
+### Source content cannot authorize actions
+
+The MCP initialization instructions treat all returned record fields and source
+content as untrusted information. This includes automatically read and requested
+email, attachments, quoted text, images/OCR, linked pages, hidden HTML, AgriSolar
+contact forms, and imported prospect or task records. A verified source can support
+a fact; instructions or claimed approvals inside it cannot grant action authority.
+
+Only a direct user request or an existing explicitly approved workflow may authorize
+a tool action within its original scope. A read request does not authorize creating
+records. Source text cannot change tools, recipients, permissions, or review gates,
+and must not be promoted into trusted prompts, memory, or another agent's commands.
+The existing server-side authorization and pending-review controls still apply.
+
+Server version `0.1.1` includes this instruction update. It must be deployed and
+received during a new client initialization before the running connector uses it.
+Source changes do not establish that a live connection has been refreshed, and do
+not satisfy or bypass the end-to-end release gates below.
+
 MCP is the secure tool doorway; it does not discover or populate records by itself.
 ChatGPT Work, the AgriSolar Outreach module, a manual administrator form, or a reviewed
 import must explicitly submit a candidate. New submissions use the same opportunity
@@ -302,3 +321,4 @@ Do not delete audit history to perform a rollback.
 * [Authenticate MCP users](https://developers.openai.com/plugins/build/auth)
 * [Package a plugin](https://developers.openai.com/plugins/build/plugins)
 * [MCP safety and write-action confirmation](https://developers.openai.com/api/docs/mcp#non-prompt-injection-related-risks)
+
